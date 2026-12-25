@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Fridge Raid: what the f*** is for dinner?</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect x='22' y='6' width='56' height='88' rx='10' fill='%23111'/><rect x='30' y='42' width='40' height='3' fill='%23f2ede4'/><rect x='62' y='18' width='4' height='16' rx='2' fill='%23e8432e'/><rect x='62' y='52' width='4' height='22' rx='2' fill='%23e8432e'/></svg>" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="logo" href="#" aria-label="Fridge Raid home"><span class="logo-mark" aria-hidden="true"></span>Fridge&nbsp;Raid</a>
+    <div class="toggles">
+      <label class="switch" title="15-minute cook-off, like on the show">
+        <input type="checkbox" id="battle" />
+        <span class="slider" aria-hidden="true"></span>
+        <span>15-min battle</span>
+      </label>
+      <label class="switch" title="Keep it clean">
+        <input type="checkbox" id="clean" />
+        <span class="slider" aria-hidden="true"></span>
+        <span>Clean mouth</span>
+      </label>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h1 id="headline">What the <span class="swear">f***</span> should I make with what's in my fridge?</h1>
+      <p class="lede" id="lede">Tell us your mood, dump your fridge, pick a chef. We'll balance salt, fat, acid and heat so it actually tastes good.</p>
+    </section>
+
+    <section class="panel" id="step-mood" aria-labelledby="mood-h">
+      <div class="panel-head"><span class="num">1</span><h2 id="mood-h">What are you in the mood for?</h2></div>
+      <div class="ac-wrap">
+        <input id="mood" class="big-input" type="text" autocomplete="off" placeholder="e.g. cozy and spicy, hungover, fancy but lazy…" aria-describedby="mood-read" aria-autocomplete="list" aria-controls="mood-list" />
+        <ul class="ac-list" id="mood-list" role="listbox" hidden></ul>
+      </div>
+      <div class="chips" id="mood-chips" aria-label="Mood suggestions"></div>
+      <p class="reading" id="mood-read" aria-live="polite"></p>
+      <div class="style-row">
+        <span class="style-label" id="style-label">Cooking style</span>
+        <div class="chips small" id="style-chips" role="radiogroup" aria-labelledby="style-label"></div>
+      </div>
+      <p class="style-blurb" id="style-blurb" aria-live="polite"></p>
+    </section>
+
+    <section class="panel" id="step-fridge" aria-labelledby="fridge-h">
+      <div class="panel-head"><span class="num">2</span><h2 id="fridge-h">What's in your fridge?</h2><span class="count" id="fridge-count"></span></div>
+      <div class="fridge-box" id="fridge-box">
+        <div class="tags" id="fridge-tags" aria-live="polite"></div>
+        <div class="ac-wrap grow">
+          <input id="ing-input" type="text" autocomplete="off" placeholder="Type an ingredient and hit Enter (commas work too)" aria-label="Add ingredient" aria-autocomplete="list" aria-controls="ing-list" />
+          <ul class="ac-list" id="ing-list" role="listbox" hidden></ul>
+        </div>
+      </div>
+      <p class="unknown" id="unknown" hidden></p>
+      <div class="fridge-actions">
+        <button type="button" class="btn ghost" id="paste-btn">Paste a list</button>
+        <label class="btn ghost file-btn">Import file<input type="file" id="file-input" accept=".txt,.csv,.json,.md,text/plain,application/json" /></label>
+        <button type="button" class="btn ghost" id="sample-btn">Raid a random fridge</button>
+        <button type="button" class="btn ghost danger" id="clear-btn">Empty it</button>
+        <label class="diet">Diet
+          <select id="diet">
+            <option value="">Anything goes</option>
+            <option value="vegetarian">Vegetarian</option>
+            <option value="vegan">Vegan</option>
+          </select>
+        </label>
+      </div>
+      <div class="presets" id="presets">
+        <span class="presets-label">My fridges</span>
+        <select id="preset-select" aria-label="Saved fridges"></select>
+        <button type="button" class="btn ghost" id="preset-load">Load</button>
+        <button type="button" class="btn ghost danger" id="preset-delete">Delete</button>
+        <form class="preset-save" id="preset-form">
+          <input id="preset-name" type="text" maxlength="40" placeholder="Name this fridge" aria-label="Preset name" />
+          <button type="submit" class="btn ghost" id="preset-save">Save</button>
+        </form>
+      </div>
+      <div class="paste-area" id="paste-area" hidden>
+        <textarea id="paste-text" rows="5" placeholder="Paste anything: a grocery list, a receipt, 'half a cabbage, 3 eggs, some kimchi'…"></textarea>
+        <div class="row"><button type="button" class="btn" id="paste-add">Add to fridge</button><button type="button" class="btn ghost" id="paste-cancel">Cancel</button></div>
+      </div>
+      <details class="quick">
+        <summary>Quick add the usual suspects</summary>
+        <div id="quick-add"></div>
+      </details>
+      <p class="pantry-note">Assumed you have: salt, black pepper, neutral oil, water, sugar and flour.</p>
+    </section>
+
+    <section class="panel" id="step-chef" aria-labelledby="chef-h">
+      <div class="panel-head"><span class="num">3</span><h2 id="chef-h">Who's cooking?</h2></div>
+      <div class="seg" role="tablist" aria-label="Choose a chef or a cuisine">
+        <button type="button" role="tab" class="seg-btn active" data-mode="chef" aria-selected="true">A chef</button>
+        <button type="button" role="tab" class="seg-btn" data-mode="cuisine" aria-selected="false">A cuisine</button>
+        <button type="button" role="tab" class="seg-btn" data-mode="surprise" aria-selected="false">Surprise me</button>
+      </div>
+      <div id="chef-pane">
+        <div class="chef-filter">
+          <input id="chef-search" type="search" placeholder="Search chefs (name, cuisine, 한글)…" aria-label="Search chefs" />
+          <div class="chips small" id="season-filter">
+            <button type="button" class="chip active" data-season="all">All</button>
+            <button type="button" class="chip" data-season="original">2014–19 run</button>
+            <button type="button" class="chip" data-season="revival">2024– revival</button>
+          </div>
+        </div>
+        <div class="chef-grid" id="chef-grid"></div>
+      </div>
+      <div id="cuisine-pane" hidden><div class="cuisine-grid" id="cuisine-grid"></div></div>
+      <div id="surprise-pane" hidden><p class="muted">We'll pick a chef and cuisine that fit your fridge and your mood.</p></div>
+      <p class="selection" id="selection" aria-live="polite"></p>
+    </section>
+
+    <div class="cta-wrap">
+      <button type="button" class="cta" id="go">Tell me what to <span class="swear">f***ing</span> make</button>
+      <p class="error" id="error" role="alert" hidden></p>
+    </div>
+
+    <section class="result" id="result" hidden aria-live="polite">
+      <p class="how" id="how">How about some</p>
+      <h2 class="dish" id="dish-title"></h2>
+      <p class="nickname" id="dish-nick" hidden></p>
+      <p class="by" id="dish-by"></p>
+      <div class="result-actions">
+        <button type="button" class="btn big" id="show-btn">Hell yes, show me</button>
+        <button type="button" class="btn big ghost" id="nah-btn">Nah, something else</button>
+      </div>
+
+      <article class="recipe" id="recipe" hidden>
+        <div class="meta" id="meta"></div>
+        <div class="warnings" id="warnings"></div>
+        <div class="timer" id="timer" hidden>
+          <span class="clock" id="clock">15:00</span>
+          <button type="button" class="btn" id="timer-start">Start the clock</button>
+          <button type="button" class="btn ghost" id="timer-reset">Reset</button>
+        </div>
+        <div class="recipe-grid">
+          <div class="col-ing">
+            <h3>Ingredients <span class="muted small">serves 2</span></h3>
+            <div id="ing-groups"></div>
+            <div id="extras"></div>
+            <div id="unused"></div>
+          </div>
+          <div class="col-steps">
+            <h3>Method</h3>
+            <ol class="steps" id="steps"></ol>
+            <div class="chef-tip" id="chef-tip" hidden></div>
+          </div>
+        </div>
+        <section class="sfah" aria-labelledby="sfah-h">
+          <h3 id="sfah-h">Salt · Fat · Acid · Heat check</h3>
+          <div class="sfah-grid" id="sfah"></div>
+          <div class="tastes" id="tastes"></div>
+        </section>
+        <section class="why" aria-labelledby="why-h">
+          <h3 id="why-h">Why this works</h3>
+          <ul id="why"></ul>
+        </section>
+        <div class="row end">
+          <button type="button" class="btn ghost" id="copy-btn">Copy recipe</button>
+          <button type="button" class="btn ghost" id="print-btn">Print</button>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>Chef profiles are inspired by the publicly known cooking styles of the chefs on JTBC's <em>Chef &amp; My Fridge</em> (냉장고를 부탁해). Not affiliated with the show or the chefs; tips are our own words, not their quotes.</p>
+    <p>Flavor logic: a hand-built pairing graph in the spirit of <em>The Flavor Bible</em>, balanced with the <em>Salt, Fat, Acid, Heat</em> fundamentals. Runs entirely in your browser, with no data leaving your machine.</p>
+  </footer>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
