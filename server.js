@@ -1,4 +1,4 @@
-// Zero-dependency static server for Fridge Raid. Usage: node server.js  (PORT env optional)
+// Zero-dependency static server for Me & My Fridge. Usage: node server.js  (PORT env optional)
 import http from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { extname, join, normalize, resolve, sep } from "node:path";
@@ -59,6 +59,6 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import
       throw err;
     }
   });
-  server.on("listening", () => console.log(`Fridge Raid is cooking at http://localhost:${port}`));
+  server.on("listening", () => console.log(`Me & My Fridge is cooking at http://localhost:${port}`));
   server.listen(port);
 }

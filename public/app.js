@@ -19,28 +19,15 @@ function toast(msg) {
   setTimeout(() => t.remove(), 1800);
 }
 
-// ------------------------------------------------------------------ copy (profane / clean)
+// ------------------------------------------------------------------ copy
 const COPY = {
-  profane: {
-    headline: `What the <span class="swear">f***</span> should I make with what's in my fridge?`,
-    cta: `Tell me what to <span class="swear">f***ing</span> make`,
-    how: ["How about some", "Shut up and make some", "Go make some damn", "Tonight you're making", "Quit whining and cook"],
-    nah: ["Nah, something else", "Ew. Next.", "I don't f***ing like that", "Hard pass", "Try again, chef"],
-    show: ["Hell yes, show me", "Fine. How do I make it?", "Ooh. Recipe, please"],
-    empty: "Your fridge is emptier than my soul. Add a few things (or raid a random fridge) first.",
-    timesUp: "TIME'S UP. Plates down!",
-  },
-  clean: {
-    headline: `What on <span class="swear">earth</span> should I make with what's in my fridge?`,
-    cta: `Tell me what to make`,
-    how: ["How about some", "Tonight you're making", "Why not try", "Go make some"],
-    nah: ["Nah, something else", "Hard pass", "Try again, chef", "Not feeling it"],
-    show: ["Yes, show me", "Ooh. Recipe, please", "How do I make it?"],
-    empty: "Your fridge is empty. Add a few things (or raid a random fridge) first.",
-    timesUp: "Time's up. Plates down!",
-  },
+  how: ["How about some", "Tonight you're making", "Why not try", "Go make some", "The chef suggests"],
+  nah: ["Nah, something else", "Hard pass", "Try again, chef", "Not feeling it"],
+  show: ["Yes, show me", "Ooh. Recipe, please", "How do I make it?"],
+  empty: "Your fridge is empty. Add a few things (or raid a random fridge) first.",
+  timesUp: "Time's up. Plates down!",
 };
-const copy = () => (state.clean ? COPY.clean : COPY.profane);
+const copy = () => COPY;
 
 // Sample "guest fridges", like the celebrity fridges on the show (generic, made-up fridges).
 const SAMPLE_FRIDGES = [
@@ -68,20 +55,20 @@ const QUICK = {
 // ------------------------------------------------------------------ state
 const KEY = "fridge-raid-v1";
 const state = {
-  fridge: [], mood: "", mode: "chef", chefId: null, cuisineId: null, battle: false, clean: false, diet: "", style: "auto",
+  fridge: [], mood: "", mode: "chef", chefId: null, cuisineId: null, battle: false, diet: "", style: "auto",
   season: "all", seed: Date.now() >>> 0, history: { templates: [], mains: [] }, recipeOpen: false, last: null,
 };
 try {
   const saved = JSON.parse(localStorage.getItem(KEY) || "{}");
-  for (const k of ["fridge", "mood", "mode", "chefId", "cuisineId", "battle", "clean", "diet", "season", "style"]) if (saved[k] !== undefined) state[k] = saved[k];
+  for (const k of ["fridge", "mood", "mode", "chefId", "cuisineId", "battle", "diet", "season", "style"]) if (saved[k] !== undefined) state[k] = saved[k];
   if (state.style !== "auto" && !STYLES[state.style]) state.style = "auto";
   state.fridge = (state.fridge || []).filter((id) => INGREDIENTS[id]);
   if (state.chefId && !CHEFS.find((c) => c.id === state.chefId)) state.chefId = null;
   if (state.cuisineId && !CUISINES[state.cuisineId]) state.cuisineId = null;
 } catch { /* ignore bad storage */ }
 function save() {
-  const { fridge, mood, mode, chefId, cuisineId, battle, clean, diet, season, style } = state;
-  try { localStorage.setItem(KEY, JSON.stringify({ fridge, mood, mode, chefId, cuisineId, battle, clean, diet, season, style })); } catch { /* private mode */ }
+  const { fridge, mood, mode, chefId, cuisineId, battle, diet, season, style } = state;
+  try { localStorage.setItem(KEY, JSON.stringify({ fridge, mood, mode, chefId, cuisineId, battle, diet, season, style })); } catch { /* private mode */ }
 }
 
 // ------------------------------------------------------------------ autocomplete
@@ -666,21 +653,13 @@ $("timer-start").addEventListener("click", () => {
 $("timer-reset").addEventListener("click", resetTimer);
 
 // ------------------------------------------------------------------ toggles
-function applyCopy() {
-  $("headline").innerHTML = copy().headline;
-  $("go").innerHTML = copy().cta;
-  document.title = state.clean ? "Fridge Raid: what's for dinner?" : "Fridge Raid: what the f*** is for dinner?";
-}
-$("clean").addEventListener("change", (e) => { state.clean = e.target.checked; applyCopy(); save(); });
 $("battle").addEventListener("change", (e) => { state.battle = e.target.checked; save(); });
 
 // ------------------------------------------------------------------ init
-$("clean").checked = state.clean;
 $("battle").checked = state.battle;
 $("diet").value = state.diet;
 moodInput.value = state.mood;
 document.querySelectorAll("#season-filter .chip").forEach((c) => c.classList.toggle("active", c.dataset.season === state.season));
-applyCopy();
 renderMoodChips();
 renderMoodReading();
 renderStyles();

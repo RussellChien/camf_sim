@@ -10,7 +10,7 @@ test("static server serves the app and blocks traversal", async () => {
     const home = await fetch(base + "/");
     assert.equal(home.status, 200);
     assert.match(home.headers.get("content-type"), /text\/html/);
-    assert.match(await home.text(), /Fridge Raid/);
+    assert.match(await home.text(), /Me &amp; My Fridge/);
     const js = await fetch(base + "/engine/generator.js");
     assert.equal(js.status, 200);
     assert.match(js.headers.get("content-type"), /javascript/);

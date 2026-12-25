@@ -3,30 +3,25 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Fridge Raid: what the f*** is for dinner?</title>
+  <title>Me &amp; My Fridge: chefs vs. your fridge</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect x='22' y='6' width='56' height='88' rx='10' fill='%23111'/><rect x='30' y='42' width='40' height='3' fill='%23f2ede4'/><rect x='62' y='18' width='4' height='16' rx='2' fill='%23e8432e'/><rect x='62' y='52' width='4' height='22' rx='2' fill='%23e8432e'/></svg>" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <header class="topbar">
-    <a class="logo" href="#" aria-label="Fridge Raid home"><span class="logo-mark" aria-hidden="true"></span>Fridge&nbsp;Raid</a>
+    <a class="logo" href="#" aria-label="Me &amp; My Fridge home"><span class="logo-mark" aria-hidden="true"></span>Me&nbsp;&amp;&nbsp;My&nbsp;Fridge</a>
     <div class="toggles">
       <label class="switch" title="15-minute cook-off, like on the show">
         <input type="checkbox" id="battle" />
         <span class="slider" aria-hidden="true"></span>
         <span>15-min battle</span>
       </label>
-      <label class="switch" title="Keep it clean">
-        <input type="checkbox" id="clean" />
-        <span class="slider" aria-hidden="true"></span>
-        <span>Clean mouth</span>
-      </label>
     </div>
   </header>
 
   <main>
     <section class="hero">
-      <h1 id="headline">What the <span class="swear">f***</span> should I make with what's in my fridge?</h1>
+      <h1 id="headline">Chefs <span class="accent">vs.</span> your fridge</h1>
       <p class="lede" id="lede">Tell us your mood, dump your fridge, pick a chef. We'll balance salt, fat, acid and heat so it actually tastes good.</p>
     </section>
 
@@ -113,7 +108,7 @@
     </section>
 
     <div class="cta-wrap">
-      <button type="button" class="cta" id="go">Tell me what to <span class="swear">f***ing</span> make</button>
+      <button type="button" class="cta" id="go">Tell me what to make</button>
       <p class="error" id="error" role="alert" hidden></p>
     </div>
 
@@ -123,7 +118,7 @@
       <p class="nickname" id="dish-nick" hidden></p>
       <p class="by" id="dish-by"></p>
       <div class="result-actions">
-        <button type="button" class="btn big" id="show-btn">Hell yes, show me</button>
+        <button type="button" class="btn big" id="show-btn">Yes, show me</button>
         <button type="button" class="btn big ghost" id="nah-btn">Nah, something else</button>
       </div>
 

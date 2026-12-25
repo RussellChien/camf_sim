@@ -1,7 +1,7 @@
 {
-  "name": "fridge-raid",
+  "name": "me-and-my-fridge",
   "version": "1.0.0",
-  "description": "What the f*** is in your fridge? A rule-based recipe generator using flavor pairings, Salt Fat Acid Heat, and chef styles inspired by Chef & My Fridge.",
+  "description": "Chefs vs. your fridge: a rule-based recipe generator using flavor pairings, Salt Fat Acid Heat, and chef styles inspired by Chef & My Fridge.",
   "type": "module",
   "private": true,
   "scripts": {
