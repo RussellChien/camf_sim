@@ -48,7 +48,7 @@ const CUISINE_MARKERS = {
 };
 const CURED = new Set(["bacon", "ham", "sausage", "spam", "anchovy", "fish cake"]);
 const ACCENT_OK = new Set(["bacon", "ham", "sausage", "spam", "egg", "shrimp", "fish cake", "crab", "anchovy"]);
-const MEAT_IDS = new Set(["chicken", "chicken breast", "chicken wing", "ground chicken", "duck", "beef", "ground beef", "beef short rib", "steak", "pork", "pork belly", "ground pork", "bacon", "ham", "sausage", "spam", "lamb"]);
+const MEAT_IDS = new Set(["chicken thigh", "chicken drumstick", "whole chicken", "beef chuck", "pork shoulder", "pork loin", "lamb shoulder", "lamb leg", "chicken", "chicken breast", "chicken wing", "ground chicken", "duck", "beef", "ground beef", "beef short rib", "steak", "pork", "pork belly", "ground pork", "bacon", "ham", "sausage", "spam", "lamb"]);
 const SEAFOOD = new Set(["shrimp", "salmon", "white fish", "canned tuna", "squid", "octopus", "clams", "mussels", "crab", "scallops", "fish cake", "anchovy"]);
 const DESSERTY = new Set(["chocolate", "vanilla", "banana", "strawberry", "blueberry", "peach", "mango", "maple syrup"]);
 const HIGH_HEAT = new Set(["stir-fry", "sear", "pan-fry", "deep-fry", "grill", "broil"]);
@@ -62,7 +62,7 @@ const PLURAL = {
   jalapeno: "jalapeño", "perilla leaf": "perilla leaves", "bay leaf": "bay leaves", tomato: "tomatoes",
   scallion: "scallions", shallot: "shallot", "chili pepper": "chili", potato: "potatoes", "sweet potato": "sweet potato",
   carrot: "carrot", "dumpling wrappers": "dumpling wrappers", "white fish": "white fish", "canned tuna": "tuna",
-  "beef short rib": "short rib", "chicken breast": "chicken breast", apple: "apple", pear: "pear", peach: "peaches",
+  "beef short rib": "short rib", "chicken breast": "chicken breast", "chicken thigh": "chicken thighs", "chicken drumstick": "chicken drumsticks", apple: "apple", pear: "pear", peach: "peaches",
   banana: "banana", mango: "mango",
 };
 export const displayName = (id) => PLURAL[id] || id;
@@ -163,12 +163,29 @@ function needsSatisfied(t, available) {
   return picks;
 }
 
-function mainCandidates(t, available, needPicks) {
+// Cuts whose prep depends on the dish: thin pieces for quick cooking, bigger pieces otherwise.
+const QUICK_CUT_TEMPLATES = new Set(["stir-fry", "fried-rice", "noodles", "noodle-soup", "pancake", "pasta", "rice-bowl", "tacos", "salad", "egg-dish", "toast", "dumplings"]);
+const CUT_PREP = {
+  "chicken thigh": { quick: "trim, pat dry, and cut into bite-size pieces", whole: "trim and pat dry; leave whole, or halve large thighs" },
+  "pork shoulder": { quick: "slice paper-thin across the grain (partly freezing it for 20 minutes makes this easy)", whole: "cut into 4 cm chunks and pat dry" },
+  "pork loin": { quick: "slice into thin strips across the grain", whole: "pat dry; cook chops whole or cut tenderloin into 3 cm medallions" },
+  "lamb leg": { quick: "slice into thin strips across the grain", whole: "cut into 2–3 cm thick steaks or 4 cm cubes; pat dry" },
+};
+// Slow cuts (bone-in chicken, braising beef and lamb) only make sense in dishes with a
+// long simmer or roast, and never when the cook is short on time.
+const SLOW_CUTS = {
+  "chicken drumstick": ["stew", "curry", "sheet-pan", "noodle-soup"],
+  "whole chicken": ["stew", "curry", "sheet-pan", "noodle-soup"],
+  "beef chuck": ["stew", "curry"],
+  "lamb shoulder": ["stew", "curry"],
+};
+function mainCandidates(t, available, needPicks, { maxMinutes = null } = {}) {
   const usedByNeeds = new Set(Object.values(needPicks).flat());
   return available.filter((id) => {
     if (usedByNeeds.has(id)) return false;
     const d = INGREDIENTS[id];
     if (!d) return false;
+    if (SLOW_CUTS[id] && (!SLOW_CUTS[id].includes(t.id) || (maxMinutes && maxMinutes < 60))) return false;
     if (t.main.exclude?.includes(id)) return false;
     if (t.main.ids?.includes(id)) return true;
     if (t.main.roles?.includes(d.role)) return true;
@@ -183,12 +200,15 @@ function scoreTemplates({ available, mood, chef, cuisine, cuisineId, maxMinutes,
   for (const t of TEMPLATES) {
     const needPicks = needsSatisfied(t, available);
     if (!needPicks) continue;
-    let mains = mainCandidates(t, available, needPicks);
+    let mains = mainCandidates(t, available, needPicks, { maxMinutes });
     const starchLed = !mains.length && ["pasta", "fried-rice", "noodles", "toast"].includes(t.id) && Object.keys(needPicks).includes("starch");
     if (!mains.length && !starchLed) continue;
     if (t.dessert && !mood.dessert) continue;
     if (battle && t.minutes > 25) continue; // 15-minute battle: long braises and roasts are off the table
     let score = 1;
+    // A slow cut in the fridge is the obvious star: prefer dishes that can actually cook it.
+    const slowHere = available.filter((id) => SLOW_CUTS[id] && !(maxMinutes && maxMinutes < 60) && !battle);
+    if (slowHere.length && !slowHere.some((id) => mains.includes(id))) score -= 3;
     const cIdx = (cuisine.templates || []).indexOf(t.id);
     score += cIdx === -1 ? (mood.strongTemplates?.[t.id] ? 0 : -2) : 2.5 - cIdx * 0.3;
     if (chef?.preferredTemplates?.includes(t.id)) score += 1.6;
@@ -230,8 +250,8 @@ function chooseMain({ mains, available, mood, chef, cuisine, template, avoid, ra
     let s = d.role === "main-protein" ? 2.6 : d.role === "main-veg" ? 0.9 : 0.5;
     if (d.role === "main-veg" && (mood.diet || mood.weight === "light")) s += 1.2;
     if (style?.light && (d.role === "main-veg" || ["tofu", "white fish", "chicken breast", "shrimp", "chickpea", "lentil"].includes(id))) s += 0.8;
-    if (style?.light && ["pork belly", "bacon", "spam", "sausage", "beef short rib"].includes(id)) s -= 2.5;
-    else if (mood.weight === "light" && ["pork belly", "bacon", "spam", "sausage", "beef short rib"].includes(id)) s -= 1.5;
+    if (style?.light && ["pork belly", "bacon", "spam", "sausage", "beef short rib", "beef chuck", "lamb shoulder", "pork shoulder"].includes(id)) s -= 2.5;
+    else if (mood.weight === "light" && ["pork belly", "bacon", "spam", "sausage", "beef short rib", "beef chuck", "lamb shoulder", "pork shoulder"].includes(id)) s -= 1.5;
     if (template.dessert) s = DESSERTY.has(id) ? 1.5 : 0.8;
     if (mood.wantsRole === "meat" && MEAT_IDS.has(id)) s += 1.5;
     if (mood.diet && d.role === "main-veg") s += 0.5;
@@ -248,7 +268,8 @@ function chooseMain({ mains, available, mood, chef, cuisine, template, avoid, ra
     if (mood.wants?.includes(id)) s += 1;
     if (mood.promptWants?.includes(id)) s += 4;
     if (mood.restorative && d.role === "main-protein" && !CURED.has(id)) s += 1;
-    const lean = ["chicken", "chicken breast", "tofu", "shrimp", "egg", "salmon", "white fish", "lentil", "chickpea", "steak", "beef"];
+    if (SLOW_CUTS[id]) s += 2.5; // nobody buys a chuck roast or drumsticks to use them as a side
+    const lean = ["chicken", "chicken breast", "chicken thigh", "whole chicken", "pork loin", "tofu", "shrimp", "egg", "salmon", "white fish", "lentil", "chickpea", "steak", "beef"];
     if ((mood.restorative || mood.wantsRole === "meat" || style?.light) && lean.includes(id)) s += 0.9;
     if ((mood.restorative || mood.wantsRole === "meat") && ["pork belly", "bacon", "spam", "sausage"].includes(id)) s -= 1;
     return { item: id, score: s };
@@ -850,7 +871,7 @@ export function generateRecipe(opts = {}) {
     stock: (groups.stock || [])[0] || null, spices: groups.spices || [], curryBase: groups.curryBase || [], fruit: groups.fruit || [],
     timeLimited: !!maxMinutes && maxMinutes < 40,
     N, L: (arr) => listJoin(arr), D: (id) => INGREDIENTS[id],
-    prepOf: (id) => (INGREDIENTS[id]?.prep && !["measure and add", "spoon", "whisk in"].includes(INGREDIENTS[id].prep) ? INGREDIENTS[id].prep : null),
+    prepOf: (id) => CUT_PREP[id]?.[QUICK_CUT_TEMPLATES.has(template.id) ? "quick" : "whole"] || (INGREDIENTS[id]?.prep && !["measure and add", "spoon", "whisk in"].includes(INGREDIENTS[id].prep) ? INGREDIENTS[id].prep : null),
     A: (id) => shortAmount(id, Object.entries(groups).find(([, v]) => [].concat(v).includes(id))?.[0] || "salty"),
     AN: (id) => {
       const a = shortAmount(id, Object.entries(groups).find(([, v]) => [].concat(v).includes(id))?.[0] || "salty");
@@ -1018,7 +1039,8 @@ export function generateRecipe(opts = {}) {
   if (dessertFallback) bal.warnings.unshift("Nothing savory can be built from this fridge, so here's dessert instead.");
   if (mood.dessert && !dessert) bal.warnings.unshift("You wanted something sweet, but there's no fruit or chocolate in your fridge, so here's a savory pick instead.");
   let minutes = template.minutes;
-  if (template.id === "stew" && ["beef short rib", "pork", "lamb"].includes(main) && !ctx.timeLimited) minutes = 90;
+  if (["stew", "curry"].includes(template.id) && ["beef short rib", "pork", "lamb", "beef chuck", "lamb shoulder", "pork shoulder"].includes(main) && !ctx.timeLimited) minutes = 90;
+  if (["stew", "curry", "sheet-pan", "noodle-soup"].includes(template.id) && ["chicken drumstick", "whole chicken"].includes(main)) minutes = Math.max(minutes, 55);
   if (template.id === "salad" && steps.some((x) => x.startsWith("Roast "))) minutes += steps.some((x) => /25–30 minutes/.test(x)) ? 25 : 12;
   if (battle) minutes = 15;
   if (!list.find((x) => x.id === "vegetable oil") && steps.some((x) => x.includes("vegetable oil"))) list.splice(list.length - 2, 0, { id: "vegetable oil", name: "vegetable oil", group: "pantry", label: "Pantry", amount: "2 tbsp", fromFridge: fridge.includes("vegetable oil"), pantry: true });

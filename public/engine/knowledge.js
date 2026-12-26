@@ -27,6 +27,19 @@ for (const aff of AFFINITIES) {
   for (const a of aff.items) for (const b of aff.items) if (a !== b && !(GRAPH.get(a)?.get(b))) addEdge(a, b, 2);
 }
 
+// Specific cuts inherit their parent ingredient's pairings, cuisine lists and chef
+// favourites, so a fridge with "chicken thigh" scores like one with "chicken".
+export const CUT_PARENT = {
+  "chicken thigh": "chicken", "chicken drumstick": "chicken", "whole chicken": "chicken",
+  "pork shoulder": "pork", "pork loin": "pork", "beef chuck": "beef", "lamb shoulder": "lamb", "lamb leg": "lamb",
+};
+for (const [cut, parent] of Object.entries(CUT_PARENT)) {
+  for (const [b, s] of GRAPH.get(parent) || []) if (b !== cut) { addEdge(cut, b, s); addEdge(b, cut, s); }
+  for (const aff of AFFINITIES) if (aff.items.includes(parent) && !aff.items.includes(cut)) aff.items.push(cut);
+  for (const c of Object.values(CUISINES)) for (const v of Object.values(c)) if (Array.isArray(v) && v.includes(parent) && !v.includes(cut)) v.push(cut);
+  for (const ch of CHEFS) if (ch.favoriteIngredients?.includes(parent) && !ch.favoriteIngredients.includes(cut)) ch.favoriteIngredients.push(cut);
+}
+
 export function pairStrength(a, b) {
   return GRAPH.get(a)?.get(b) || 0;
 }

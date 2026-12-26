@@ -56,7 +56,7 @@ test("SFAH heat means cooking method, not chili", () => {
 // ------------------------------------------------------------ ingredient parsing
 test("parses messy free text into canonical ids", () => {
   const r = parseIngredients("2 chicken thighs, half an onion, leftover kimchi\nGochujang; 3 cloves garlic, some green onions");
-  for (const id of ["chicken", "onion", "kimchi", "gochujang", "garlic", "scallion"]) assert.ok(r.ids.includes(id), `missing ${id}: ${r.ids}`);
+  for (const id of ["chicken thigh", "onion", "kimchi", "gochujang", "garlic", "scallion"]) assert.ok(r.ids.includes(id), `missing ${id}: ${r.ids}`);
 });
 
 test("tolerates typos and reports unknowns", () => {
@@ -363,4 +363,61 @@ test("fuzz: 600 random fridges never crash and always produce sane recipes", () 
     for (const k of ["salt", "fat", "acid"]) assert.ok(Number.isFinite(r.sfah[k].value));
   }
   assert.ok(ok > 400, `only ${ok}/600 produced recipes`);
+});
+
+// ------------------------------------------------------------ specific meat cuts
+test("specific cuts are their own ingredients, with readable autocomplete", () => {
+  const ids = parseIngredients("chicken thighs, 2 chicken legs, pork chops, boston butt, brisket, leg of lamb, lamb shank, whole chicken").ids;
+  assert.deepEqual(ids, ["chicken thigh", "chicken drumstick", "pork loin", "pork shoulder", "beef chuck", "lamb leg", "lamb shoulder", "whole chicken"]);
+  const labels = suggestIngredients("chicken", 10).map((s) => s.label);
+  for (const want of ["chicken", "chicken thigh", "chicken drumstick", "whole chicken"]) assert.ok(labels.includes(want), `missing ${want} in ${labels}`);
+  assert.equal(suggestIngredients("thigh")[0].label, "chicken thigh");
+  assert.ok(pairStrength("garlic", "chicken thigh") >= pairStrength("garlic", "chicken"), "cut should inherit parent pairings");
+});
+
+test("chicken thigh stays chicken thigh in the recipe", () => {
+  for (let seed = 1; seed <= 20; seed++) {
+    const r = generateRecipe({ fridge: ["chicken thigh", "garlic", "soy sauce", "scallion", "rice", "ginger"], seed });
+    assert.ok(r.ok);
+    assert.equal(r.main, "chicken thigh");
+    assert.ok(r.ingredients.some((x) => x.id === "chicken thigh"));
+  }
+});
+
+test("slow cuts only go into long-cooked dishes, never when short on time", () => {
+  const SLOW_OK = { "chicken drumstick": ["stew", "curry", "sheet-pan", "noodle-soup"], "whole chicken": ["stew", "curry", "sheet-pan", "noodle-soup"], "beef chuck": ["stew", "curry"], "lamb shoulder": ["stew", "curry"] };
+  for (const [cut, ok] of Object.entries(SLOW_OK)) {
+    for (let seed = 1; seed <= 25; seed++) {
+      const r = generateRecipe({ fridge: [cut, "onion", "carrot", "potato", "garlic", "soy sauce", "rice", "egg", "curry powder"], seed });
+      if (r.main === cut) {
+        assert.ok(ok.includes(r.template), `${cut} in ${r.template}`);
+        assert.ok(r.minutes >= 55, `${cut} ${r.template} only ${r.minutes} min`);
+      }
+      const quick = generateRecipe({ fridge: [cut, "onion", "garlic", "soy sauce", "rice", "egg"], mood: "something quick in 30 minutes", seed });
+      assert.notEqual(quick.main, cut, `${cut} chosen for a 30-minute meal (${quick.template})`);
+    }
+  }
+});
+
+test("braising cuts get a real braise; lean pork loin never stews", () => {
+  const r = generateRecipe({ fridge: ["beef chuck", "onion", "carrot", "potato", "garlic", "soy sauce"], mood: "hearty stew", seed: 3 });
+  assert.equal(r.main, "beef chuck");
+  assert.equal(r.minutes, 90);
+  assert.ok(r.steps.some((s) => /60–90 minutes|75–90 minutes/.test(s)), r.steps.join("\n"));
+  for (let seed = 1; seed <= 25; seed++) {
+    const p = generateRecipe({ fridge: ["pork loin", "onion", "carrot", "potato", "garlic", "kimchi"], mood: "stew", seed });
+    if (p.main === "pork loin") assert.notEqual(p.template, "stew");
+  }
+});
+
+test("bone-in chicken in a noodle soup is simmered and shredded", () => {
+  let seen = 0;
+  for (let seed = 1; seed <= 40 && !seen; seed++) {
+    const r = generateRecipe({ fridge: ["whole chicken", "ramen noodles", "scallion", "garlic", "ginger", "soy sauce"], mood: "chicken noodle soup", seed });
+    if (r.template === "noodle-soup" && r.main === "whole chicken") {
+      seen++;
+      assert.ok(r.steps.some((s) => /pull the meat into shreds/.test(s)), r.steps.join("\n"));
+    }
+  }
+  assert.ok(seen, "never produced a whole-chicken noodle soup");
 });

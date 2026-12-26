@@ -2,10 +2,11 @@
 // must reference ingredients ONLY by these exact strings.
 export const INGREDIENT_IDS = {
   protein: [
-    "chicken", "chicken breast", "chicken wing", "ground chicken", "duck",
-    "beef", "ground beef", "beef short rib", "steak",
-    "pork", "pork belly", "ground pork", "bacon", "ham", "sausage", "spam",
-    "lamb", "shrimp", "salmon", "white fish", "canned tuna", "squid", "octopus",
+    "chicken", "chicken breast", "chicken thigh", "chicken drumstick", "whole chicken",
+    "chicken wing", "ground chicken", "duck",
+    "beef", "beef chuck", "ground beef", "beef short rib", "steak",
+    "pork", "pork shoulder", "pork loin", "pork belly", "ground pork", "bacon", "ham", "sausage", "spam",
+    "lamb", "lamb shoulder", "lamb leg", "shrimp", "salmon", "white fish", "canned tuna", "squid", "octopus",
     "clams", "mussels", "crab", "scallops", "anchovy", "fish cake", "egg", "tofu",
     "chickpea", "black bean", "lentil", "white bean"
   ],

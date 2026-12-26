@@ -5,8 +5,15 @@ const NOODLES = ["ramen noodles", "udon", "rice noodles", "glass noodles", "soba
 const SOUP_NOODLES = ["ramen noodles", "udon", "rice noodles", "soba", "glass noodles"];
 const SALAD_BASE = ["lettuce", "arugula", "spinach", "kale", "cucumber", "cabbage", "napa cabbage", "cherry tomato", "tomato", "radish", "fennel", "bean sprouts", "avocado", "quinoa", "beet"];
 const CURRY_BASE = ["coconut milk", "curry powder", "garam masala"];
-const SEARABLE = ["chicken", "chicken breast", "duck", "steak", "pork", "pork belly", "lamb", "salmon", "white fish", "scallops", "shrimp", "tofu", "squid", "octopus", "sausage", "spam", "mushroom", "shiitake", "cauliflower", "eggplant", "zucchini", "cabbage", "butternut squash"];
-const TOUGH = ["beef short rib", "pork", "lamb"];
+const SEARABLE = ["chicken", "chicken breast", "chicken thigh", "pork loin", "pork shoulder", "lamb leg", "duck", "steak", "pork", "pork belly", "lamb", "salmon", "white fish", "scallops", "shrimp", "tofu", "squid", "octopus", "sausage", "spam", "mushroom", "shiitake", "cauliflower", "eggplant", "zucchini", "cabbage", "butternut squash"];
+const TOUGH = ["beef short rib", "pork", "lamb", "beef chuck", "lamb shoulder", "pork shoulder"];
+const BONE_IN = ["chicken drumstick", "whole chicken"];
+// How long the main needs in a simmering pot, for slow cuts; null = the dish's usual time.
+function slowSimmer(ctx) {
+  if (BONE_IN.includes(ctx.main)) return "35–40 minutes, until the meat pulls away from the bone";
+  if (TOUGH.includes(ctx.main) && ["beef chuck", "lamb shoulder", "pork shoulder", "beef short rib"].includes(ctx.main)) return ctx.timeLimited ? null : "75–90 minutes, until fork-tender";
+  return null;
+}
 const DELICATE = ["tofu", "egg", "clams", "mussels", "shrimp", "salmon", "white fish", "scallops", "squid", "octopus", "crab", "fish cake", "canned tuna"];
 const PROTEIN_ROLES = ["main-protein"];
 const MAIN_ROLES = ["main-protein", "main-veg"];
@@ -103,6 +110,9 @@ function cookMain(ctx, method) {
   if (["spam", "sausage", "ham", "bacon"].includes(m)) return `Fry the ${name} over medium heat until browned and crisp at the edges, 4–5 minutes${m === "bacon" ? " (start it in a cold pan so the fat renders)" : ""}; set aside.`;
   if (["shrimp", "squid", "scallops", "octopus"].includes(m) && method !== "roast") return `Get the pan very hot with ${ctx.N(ctx.cookFat)}, add the ${name} in a single layer and cook 1½–2 minutes per side, just until opaque; any longer and it turns rubbery. Move to a plate.`;
   if (["salmon", "white fish"].includes(m) && method === "stir-fry") return `Sear the ${name} in chunks in a hot oiled pan, 2 minutes per side, then set aside; flake it in gently at the end so it stays moist.`;
+  if (BONE_IN.includes(m) && ["roast", "sear", "pan-fry"].includes(method)) return `Roast the ${name} skin side up at 220°C / 425°F for 35–45 minutes until the skin is crisp and the meat reaches 80°C / 175°F near the bone.`;
+  if (["pork shoulder", "pork"].includes(m) && method === "stir-fry") return `Stir-fry the sliced ${name} in a very hot oiled pan in batches, 2–3 minutes, until the edges brown and the fat renders. Move to a plate.`;
+  if (["pork loin", "lamb leg"].includes(m) && method === "stir-fry") return `Get a wok or large skillet very hot with ${ctx.N(ctx.cookFat)} and stir-fry the ${name} strips in batches, 1½–2 minutes, just until browned outside${m === "lamb leg" ? " and still pink inside" : " and no longer pink"}; lean meat toughens if it lingers. Move to a plate.`;
   if (m === "beef" && method === "stir-fry") return `Slice the beef thinly against the grain, then sear it in a very hot oiled pan in batches, 1–2 minutes, until browned outside and still pink inside. Move to a plate.`;
   if (ctx.mainRole === "main-veg" && method === "sear") return `Heat ${ctx.N(ctx.cookFat)} in a heavy pan over medium-high and sear the ${name} in a single layer without moving, 3–4 minutes per side, until deeply browned and tender; salt once it's colored.`;
   if (["clams", "mussels"].includes(m)) {
@@ -110,7 +120,7 @@ function cookMain(ctx, method) {
   }
   switch (method) {
     case "sear":
-      return `Heat ${ctx.N(ctx.cookFat)} in a heavy pan over high heat until it shimmers. Lay in the ${name} and ${["steak", "lamb", "beef"].includes(m) ? "sear 3–4 minutes per side for medium-rare (52–55°C / 125–130°F inside), a minute or two longer for thick cuts, basting with the fat at the end; rest it 5 minutes before slicing" : m === "duck" ? "start it skin side down over medium heat and render 8–10 minutes until the skin is crisp, then flip for 2–3 minutes; rest 5 minutes" : ["chicken", "chicken breast"].includes(m) ? `cook ${Math.max(4, Math.round(mins / 2))}–${Math.max(5, Math.round(mins / 2) + 1)} minutes per side until golden and cooked through (74°C / 165°F)` : ["salmon", "white fish"].includes(m) ? "leave it alone, skin side down, 4–5 minutes until crisp, then flip for 1–2 minutes; it should still be slightly translucent in the center" : ["scallops", "shrimp"].includes(m) ? "sear 1½–2 minutes per side without moving them, until deeply golden" : `leave it alone ${Math.max(2, Math.round(mins / 2))}–${Math.max(3, Math.round(mins / 2) + 2)} minutes per side until a deep brown crust forms${ctx.isRedMeat(m) ? "; rest it 5 minutes before slicing" : ""}`}.`;
+      return `Heat ${ctx.N(ctx.cookFat)} in a heavy pan over high heat until it shimmers. Lay in the ${name} and ${["steak", "lamb", "beef", "lamb leg"].includes(m) ? "sear 3–4 minutes per side for medium-rare (52–55°C / 125–130°F inside), a minute or two longer for thick cuts, basting with the fat at the end; rest it 5 minutes before slicing" : m === "duck" ? "start it skin side down over medium heat and render 8–10 minutes until the skin is crisp, then flip for 2–3 minutes; rest 5 minutes" : m === "pork loin" ? "sear 3–4 minutes per side until 63°C / 145°F inside (a thin chop takes less), then rest 3 minutes; lean pork dries out fast" : ["chicken", "chicken breast", "chicken thigh"].includes(m) ? `cook ${Math.max(4, Math.round(mins / 2))}–${Math.max(5, Math.round(mins / 2) + 1)} minutes per side until golden and cooked through (74°C / 165°F)` : ["salmon", "white fish"].includes(m) ? "leave it alone, skin side down, 4–5 minutes until crisp, then flip for 1–2 minutes; it should still be slightly translucent in the center" : ["scallops", "shrimp"].includes(m) ? "sear 1½–2 minutes per side without moving them, until deeply golden" : `leave it alone ${Math.max(2, Math.round(mins / 2))}–${Math.max(3, Math.round(mins / 2) + 2)} minutes per side until a deep brown crust forms${ctx.isRedMeat(m) ? "; rest it 5 minutes before slicing" : ""}`}.`;
     case "stir-fry":
       return `Get a wok or large skillet very hot, add ${ctx.N(ctx.cookFat)}, and spread the ${name} in a single layer (work in batches; crowding steams instead of sears). Cook ${Math.min(mins, 6)} minutes, tossing once it browns, then move to a plate.`;
     case "roast":
@@ -203,7 +213,7 @@ export const TEMPLATES = [
           : `${ctx.cookAcid.find((x) => ["white wine", "red wine", "cooking sake"].includes(x)) ? `Splash in the ${ctx.N(ctx.cookAcid.find((x) => ["white wine", "red wine", "cooking sake"].includes(x)))} and let it bubble until reduced by half. ` : ""}Keep the fat in the pan; this becomes the sauce with starchy pasta water${ctx.salty.length ? ` and ${ctx.L(ctx.salty.map(ctx.N))}` : ""}.`,
         `Cook the ${ctx.N(ctx.starch)} 1 minute short of the package time. Save a mug of pasta water, then move the pasta straight into the sauce pan.`,
         `Toss hard over medium heat with splashes of pasta water until the sauce turns glossy and clings${ctx.cheese.length ? `, then off the heat toss in ${ctx.N(ctx.cheese[0])}` : ""}.`,
-        ctx.hasMain && ctx.mainRole === "main-protein" ? `Return the ${ctx.N(ctx.main)}${["salmon", "white fish", "canned tuna"].includes(ctx.main) ? ", flaked into big pieces," : ["chicken", "chicken breast", "steak", "pork", "duck"].includes(ctx.main) ? ", sliced," : ""} and toss gently to warm through.` : null,
+        ctx.hasMain && ctx.mainRole === "main-protein" ? `Return the ${ctx.N(ctx.main)}${["salmon", "white fish", "canned tuna"].includes(ctx.main) ? ", flaked into big pieces," : ["chicken", "chicken breast", "chicken thigh", "steak", "pork", "pork loin", "pork shoulder", "lamb leg", "duck"].includes(ctx.main) ? ", sliced," : ""} and toss gently to warm through.` : null,
         hasEggAccent(ctx) && style !== "tomato" ? `Off the heat, quickly toss in 2 yolks whisked with ${ctx.cheese.length ? ctx.N(ctx.cheese[0]) : "a splash of pasta water"} and lots of black pepper; the residual heat turns them silky, not scrambled.` : null,
         ctx.accent.filter((x) => x !== "egg" && x !== "anchovy").length ? `Toss the ${ctx.L(ctx.accent.filter((x) => x !== "egg" && x !== "anchovy").map(ctx.N))} back in.` : null,
         finishStep(ctx),
@@ -215,7 +225,7 @@ export const TEMPLATES = [
     vegMethods: ["simmer", "braise", "stir-fry", "saute"],
     name: "Stew",
     minutes: 35,
-    main: { roles: MAIN_ROLES, exclude: ["egg", "canned tuna", "steak", "scallops", "chicken breast"] },
+    main: { roles: MAIN_ROLES, exclude: ["egg", "canned tuna", "steak", "scallops", "chicken breast", "pork loin"] },
     limits: { veg: 3, aromatics: 3, salty: 2, sweet: 0, spicy: 1, herbs: 1, garnish: 1, cheese: 0, dairy: 0, accent: 1 },
     method: "simmer",
     serveWith: ["rice", "udon", "ramen noodles", "glass noodles", "bread"],
@@ -224,7 +234,7 @@ export const TEMPLATES = [
       const korean = ctx.cuisineId === "korean";
       const base = ctx.stock ? ctx.N(ctx.stock) : "water";
       const tough = TOUGH.includes(ctx.main);
-      const t = tough ? (ctx.timeLimited ? "slice it thin against the grain so it's tender in 25 minutes" : "simmer 60–90 minutes until fork-tender") : "simmer 15–20 minutes";
+      const t = BONE_IN.includes(ctx.main) ? `simmer ${slowSimmer(ctx)}` : tough ? (ctx.timeLimited ? "slice it thin against the grain so it's tender in 25 minutes" : "simmer 60–90 minutes until fork-tender") : "simmer 15–20 minutes";
       const kimchi = ctx.salty.includes("kimchi") || ctx.veg.includes("kimchi");
       return [
         prepStep(ctx, [ctx.main, ...ctx.veg, ...ctx.aromatics], saltMain(ctx)),
@@ -270,7 +280,9 @@ export const TEMPLATES = [
         accentPre(ctx),
         `In a pot, sweat ${ctx.L(ctx.aromatics.map(ctx.N)) || "the aromatics"} in ${ctx.N(ctx.cookFat)} over medium heat for 2 minutes${ctx.spices.length ? `, adding ${ctx.L(ctx.spices.map(ctx.N))} to toast` : ""}.`,
         `Add 4 cups ${base}${ctx.salty.length ? ` and ${ctx.L(ctx.salty.map((id) => ctx.AN(id)))}` : ""}${ctx.spicy.length ? ` and ${ctx.N(ctx.spicy[0])}` : ""}; simmer 10 minutes to build flavor.`,
-        ctx.mainRole === "main-protein" && ["chicken", "chicken breast", "pork", "beef", "shrimp", "white fish", "clams", "mussels", "fish cake", "tofu", "squid", "ground pork", "ground chicken", "ground beef"].includes(ctx.main)
+        BONE_IN.includes(ctx.main)
+          ? `Add the ${ctx.N(ctx.main)} to the broth and simmer gently ${slowSimmer(ctx)}. Lift it out, pull the meat into shreds (discard skin and bones), and return it to the pot.`
+          : ctx.mainRole === "main-protein" && ["chicken", "chicken breast", "chicken thigh", "pork loin", "pork shoulder", "pork", "beef", "shrimp", "white fish", "clams", "mussels", "fish cake", "tofu", "squid", "ground pork", "ground chicken", "ground beef"].includes(ctx.main)
           ? `Slide the ${ctx.N(ctx.main)} into the simmering broth (thin slices or bite-size) and poach gently until just cooked, 3–6 minutes. Gentle heat keeps it tender.`
           : ctx.main === "egg"
           ? "Soft-boil eggs for 6½ minutes, chill in cold water, peel and halve."
@@ -432,7 +444,7 @@ export const TEMPLATES = [
         ctx.mainRole === "main-protein" && !["shrimp", "white fish", "tofu", "egg", "chickpea", "lentil"].includes(ctx.main)
           ? `Add the ${ctx.N(ctx.main)} and turn to coat; cook 3–4 minutes until the outside is no longer raw.`
           : null,
-        `Pour in ${liquid === "water" ? "2 cups water" : `the ${ctx.N(liquid)}`}${liquid !== "coconut milk" && ctx.curryBase.includes("coconut milk") ? " and coconut milk" : ""}${ctx.salty.length ? ` and ${ctx.N(ctx.salty[0])}` : ""}${ctx.sweet.length ? ` and a little ${ctx.N(ctx.sweet[0])}` : ""}; simmer 15 minutes${ctx.veg.length ? `, adding ${ctx.L(vegOrder(ctx, ctx.veg).map(ctx.N))} along the way (hardest first)` : ""}.`,
+        `Pour in ${liquid === "water" ? "2 cups water" : `the ${ctx.N(liquid)}`}${liquid !== "coconut milk" && ctx.curryBase.includes("coconut milk") ? " and coconut milk" : ""}${ctx.salty.length ? ` and ${ctx.N(ctx.salty[0])}` : ""}${ctx.sweet.length ? ` and a little ${ctx.N(ctx.sweet[0])}` : ""}; simmer ${slowSimmer(ctx) || "15 minutes"}${ctx.veg.length ? `, adding ${ctx.L(vegOrder(ctx, ctx.veg).map(ctx.N))} along the way (hardest first)` : ""}.`,
         ["shrimp", "white fish", "tofu", "egg", "chickpea", "lentil"].includes(ctx.main) || ctx.mainRole === "main-veg"
           ? `Add the ${ctx.N(ctx.main)} and simmer until ${ctx.mainRole === "main-veg" ? "tender" : "just cooked"}.`
           : null,
@@ -457,7 +469,7 @@ export const TEMPLATES = [
         "Heat the oven to 220°C / 425°F with a sheet pan inside; a preheated pan gives a better sear.",
         prepStep(ctx, [ctx.main, ...ctx.veg, ...ctx.aromatics], "Cut everything into similar-size pieces so they finish together."),
         `Toss the ${ctx.N(ctx.main)} and ${ctx.L(ctx.veg.map(ctx.N)) || "vegetables"} with ${ctx.N(ctx.cookFat)}, salt${ctx.spices.length ? `, ${ctx.L(ctx.spices.map(ctx.N))}` : ""}${ctx.spicy.length ? ` and ${ctx.N(ctx.spicy[0])}` : ""}${ctx.aromatics.length ? ` and ${ctx.L(ctx.aromatics.map(ctx.N))}` : ""}. Use enough fat to coat everything; dry spots won't brown.`,
-        `Spread in one layer with space between pieces (use two pans if needed) and roast ${ctx.isMeat(ctx.main) ? "25–35" : "20–30"} minutes, flipping once, until deeply browned${ctx.isMeat(ctx.main) ? " and cooked through" : ""}.`,
+        `Spread in one layer with space between pieces (use two pans if needed) and roast ${BONE_IN.includes(ctx.main) ? "35–45" : ctx.isMeat(ctx.main) ? "25–35" : "20–30"} minutes, flipping once, until deeply browned${ctx.isMeat(ctx.main) ? " and cooked through" : ""}.`,
         ctx.salty.length || ctx.sweet.length
           ? `For the last 5 minutes, brush with ${ctx.L([...ctx.salty, ...ctx.sweet].map(ctx.N))} to glaze.`
           : null,
@@ -525,7 +537,7 @@ export const TEMPLATES = [
     vegMethods: ["pan-fry", "saute", "stir-fry", "deep-fry"],
     name: "Savory Pancake",
     minutes: 25,
-    main: { roles: MAIN_ROLES, exclude: ["egg", "steak", "salmon", "beef short rib", "lamb", "duck", "chicken breast", "chicken wing", "clams", "mussels", "lentil", "chickpea", "black bean", "white bean", "canned tuna"] },
+    main: { roles: MAIN_ROLES, exclude: ["egg", "steak", "salmon", "beef short rib", "lamb", "lamb leg", "lamb shoulder", "beef chuck", "chicken drumstick", "whole chicken", "duck", "chicken breast", "chicken wing", "clams", "mussels", "lentil", "chickpea", "black bean", "white bean", "canned tuna"] },
     needs: [{ key: "starch", ids: ["flour"] }],
     limits: { veg: 3, aromatics: 2, salty: 1, sweet: 0, spicy: 1, herbs: 1, garnish: 0, cheese: 1, dairy: 0, accent: 1 },
     method: "pan-fry",
@@ -536,7 +548,7 @@ export const TEMPLATES = [
         prepStep(ctx, [ctx.main, ...ctx.veg, ...ctx.aromatics], "Cut everything small or into thin matchsticks so it cooks through in the batter."),
         `Batter: whisk ⅔ cup flour with ½ cup ice-cold water${ctx.accent.includes("egg") || ctx.main === "egg" ? ", 1 egg" : ""} and a pinch of salt until just combined (lumps are fine; cold water = crispier).`,
         `Fold in the ${ctx.L([ctx.main, ...ctx.accent, ...ctx.veg, ...ctx.aromatics].filter((x) => x !== "egg").map(ctx.N))}; there should be more filling than batter.${ctx.cheese.length ? ` Add ${ctx.N(ctx.cheese[0])} too.` : ""}`,
-        `Heat a generous layer of ${ctx.N(ctx.cookFat)} in a skillet over medium-high. Spread the batter thin and cook 3–4 minutes until the edge is lacy and brown; flip, press down, and cook 3 more. Add more oil when you flip, since the oil is what makes it crisp.${["ground beef", "ground pork", "ground chicken", "chicken", "pork", "shrimp"].includes(ctx.main) ? " Make it no thicker than 1 cm so the meat cooks through (no pink in the center)." : ""}`,
+        `Heat a generous layer of ${ctx.N(ctx.cookFat)} in a skillet over medium-high. Spread the batter thin and cook 3–4 minutes until the edge is lacy and brown; flip, press down, and cook 3 more. Add more oil when you flip, since the oil is what makes it crisp.${["ground beef", "ground pork", "ground chicken", "chicken", "chicken thigh", "pork", "pork shoulder", "pork loin", "shrimp"].includes(ctx.main) ? " Make it no thicker than 1 cm so the meat cooks through (no pink in the center)." : ""}`,
         dip.length
           ? `Dipping sauce: ${ctx.L([...dip.map((id) => ctx.AN(id)), ...(ctx.finishFat ? [`a drop of ${ctx.N(ctx.finishFat)}`] : [])])}. The acid cuts the fried richness.`
           : "Serve with a little soy or vinegar for dipping if you have it.",
@@ -607,7 +619,7 @@ TEMPLATES.push({
   vegMethods: ["raw", "saute", "stir-fry", "steam", "pan-fry"],
   name: "Dumplings",
   minutes: 40,
-  main: { roles: MAIN_ROLES, ids: ["ground pork", "ground beef", "ground chicken", "shrimp", "tofu", "crab", "mushroom", "shiitake", "cabbage", "napa cabbage"], exclude: ["egg", "steak", "beef short rib", "pork belly", "salmon", "clams", "mussels", "potato", "sweet potato", "beet", "butternut squash", "chickpea", "black bean", "white bean", "lentil"] },
+  main: { roles: MAIN_ROLES, ids: ["ground pork", "ground beef", "ground chicken", "shrimp", "tofu", "crab", "mushroom", "shiitake", "cabbage", "napa cabbage"], exclude: ["egg", "steak", "beef short rib", "chicken drumstick", "whole chicken", "beef chuck", "lamb shoulder", "lamb leg", "pork loin", "pork shoulder", "pork belly", "salmon", "clams", "mussels", "potato", "sweet potato", "beet", "butternut squash", "chickpea", "black bean", "white bean", "lentil"] },
   needs: [{ key: "starch", ids: ["dumpling wrappers", "flour"] }],
   limits: { veg: 2, aromatics: 3, salty: 2, sweet: 0, spicy: 1, herbs: 1, garnish: 1, cheese: 0, dairy: 0 },
   method: "pan-fry",

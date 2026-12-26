@@ -91,10 +91,10 @@ const PROMPT_SKIP = new Set(["noodle", "noodles", "meat", "fish", "cheese", "pep
   "herbs", "greens", "chili", "chilli", "chilies", "chillies", "curry", "sweet", "hot", "cream", "power", "date", "rice cake", "light", "sauce", "seafood"]);
 // "no pork" / "no dairy" / "no seafood" exclude the whole category, not just one id.
 const AVOID_CATEGORIES = {
-  pork: ["pork", "pork belly", "ground pork", "bacon", "ham", "sausage", "spam"],
-  beef: ["beef", "ground beef", "steak", "beef short rib"],
-  chicken: ["chicken", "chicken breast", "chicken wing", "ground chicken", "chicken stock"],
-  meat: ["chicken", "chicken breast", "chicken wing", "ground chicken", "duck", "beef", "ground beef", "beef short rib", "steak", "pork", "pork belly", "ground pork", "bacon", "ham", "sausage", "spam", "lamb"],
+  pork: ["pork", "pork shoulder", "pork loin", "pork belly", "ground pork", "bacon", "ham", "sausage", "spam"],
+  beef: ["beef", "beef chuck", "ground beef", "steak", "beef short rib"],
+  chicken: ["chicken", "chicken breast", "chicken thigh", "chicken drumstick", "whole chicken", "chicken wing", "ground chicken", "chicken stock"],
+  meat: ["chicken", "chicken breast", "chicken thigh", "chicken drumstick", "whole chicken", "beef chuck", "pork shoulder", "pork loin", "lamb shoulder", "lamb leg", "chicken wing", "ground chicken", "duck", "beef", "ground beef", "beef short rib", "steak", "pork", "pork belly", "ground pork", "bacon", "ham", "sausage", "spam", "lamb"],
   dairy: ["butter", "milk", "heavy cream", "sour cream", "yogurt", "parmesan", "mozzarella", "cheddar", "feta", "goat cheese", "cream cheese", "ricotta"],
   cheese: ["parmesan", "mozzarella", "cheddar", "feta", "goat cheese", "cream cheese", "ricotta"],
   seafood: ["shrimp", "salmon", "white fish", "canned tuna", "squid", "octopus", "clams", "mussels", "crab", "scallops", "anchovy", "fish cake", "fish sauce", "oyster sauce", "dashi"],
@@ -194,11 +194,14 @@ export function suggestIngredients(query, limit = 8, exclude = []) {
     scored.push({ id, label: name, score: score + (name === id ? 5 : 0) });
   }
   scored.sort((a, b) => b.score - a.score);
+  // Rank each ingredient by its best-matching name, but label it with its own
+  // canonical name whenever that matches too ("chicken drumstick", not "chicken leg").
+  const idMatched = new Set(scored.filter((s) => s.label === s.id).map((s) => s.id));
   const out = [];
   for (const s of scored) {
     if (seen.has(s.id)) continue;
     seen.add(s.id);
-    out.push({ id: s.id, label: s.label });
+    out.push({ id: s.id, label: idMatched.has(s.id) ? s.id : s.label });
     if (out.length >= limit) break;
   }
   return out;

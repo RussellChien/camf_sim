@@ -279,7 +279,7 @@ autocomplete(ingInput, $("ing-list"), {
   source: (q) => {
     const last = q.split(/[,;\n]/).pop().trim();
     if (!last) return [];
-    return suggestIngredients(last, 8, state.fridge).map((s) => ({ ...s, hint: s.label !== s.id ? displayName(s.id) : INGREDIENTS[s.id]?.category || "" }));
+    return suggestIngredients(last, 10, state.fridge).map((s) => ({ ...s, hint: s.label !== s.id ? displayName(s.id) : INGREDIENTS[s.id]?.category || "" }));
   },
   onPick: (it) => {
     const parts = ingInput.value.split(/[,;]/);
