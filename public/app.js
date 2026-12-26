@@ -178,6 +178,69 @@ function addIngredients(ids, unknown = []) {
   save();
   return state.fridge.length - before;
 }
+
+// ------------------------------------------------------------------ voice dictation (Web Speech API)
+const speechCtor = () => window.SpeechRecognition || window.webkitSpeechRecognition;
+const mic = { rec: null, on: false, added: 0, heard: [], unknown: [] };
+const MIC_ERRORS = {
+  "not-allowed": "Microphone access is blocked. Allow it in your browser's site settings to dictate.",
+  "service-not-allowed": "Speech recognition isn't available in this browser right now.",
+  "audio-capture": "No microphone found.",
+  "no-speech": "Didn't hear anything. Tap the mic and try again.",
+  network: "Speech recognition needs a network connection.",
+  "language-not-supported": "Speech recognition doesn't support your language here.",
+};
+function dictate(text) {
+  const r = parseIngredients(text);
+  const added = addIngredients(r.ids, r.unknown);
+  mic.added += added;
+  mic.heard.push(...r.ids);
+  mic.unknown.push(...r.unknown);
+  return added;
+}
+function micUI(on) {
+  mic.on = on;
+  const b = $("mic-btn");
+  b.classList.toggle("listening", on);
+  b.setAttribute("aria-pressed", String(on));
+  b.setAttribute("aria-label", on ? "Stop dictating" : "Dictate ingredients");
+  ingInput.placeholder = on ? "Listening… say your ingredients" : ingInput.dataset.placeholder;
+}
+function startDictation() {
+  const Ctor = speechCtor();
+  if (!Ctor) return;
+  const rec = new Ctor();
+  const lang = navigator.language || "en-US";
+  rec.lang = /^en\b/i.test(lang) ? lang : "en-US"; // the ingredient parser speaks English
+  rec.continuous = true;
+  rec.interimResults = true;
+  rec.maxAlternatives = 1;
+  mic.rec = rec; mic.added = 0; mic.heard = []; mic.unknown = [];
+  rec.onresult = (e) => {
+    let interim = "";
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const res = e.results[i];
+      if (res.isFinal) dictate(res[0].transcript);
+      else interim += res[0].transcript;
+    }
+    ingInput.value = interim;
+  };
+  rec.onerror = (e) => { if (MIC_ERRORS[e.error]) toast(MIC_ERRORS[e.error]); };
+  rec.onend = () => {
+    mic.rec = null;
+    ingInput.value = "";
+    micUI(false);
+    if (mic.added) toast(`Added ${mic.added} ingredient${mic.added === 1 ? "" : "s"} by voice`);
+    else if (mic.heard.length) toast("Those are already in your fridge");
+    else if (mic.unknown.length) toast("Didn't catch any ingredients. Try naming them one by one.");
+  };
+  try { rec.start(); micUI(true); }
+  catch { mic.rec = null; toast("Couldn't start the microphone. Try again."); }
+}
+ingInput.dataset.placeholder = ingInput.placeholder;
+if (speechCtor()) $("mic-btn").hidden = false;
+$("mic-btn").addEventListener("click", () => { if (mic.rec) mic.rec.stop(); else startDictation(); });
+
 function dietBlocks(id) {
   const d = INGREDIENTS[id];
   if (!d || !state.diet) return false;

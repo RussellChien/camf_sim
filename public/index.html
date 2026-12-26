@@ -48,6 +48,9 @@
           <input id="ing-input" type="text" autocomplete="off" placeholder="Type an ingredient and hit Enter (commas work too)" aria-label="Add ingredient" aria-autocomplete="list" aria-controls="ing-list" />
           <ul class="ac-list" id="ing-list" role="listbox" hidden></ul>
         </div>
+        <button type="button" class="mic" id="mic-btn" hidden aria-pressed="false" aria-label="Dictate ingredients" title="Dictate your ingredients. Your browser may send the audio to its speech service while you're dictating.">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z"/></svg>
+        </button>
       </div>
       <p class="unknown" id="unknown" hidden></p>
       <div class="fridge-actions">
